@@ -44,13 +44,21 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Install OpenVPN
+        run: sudo apt-get update && sudo apt-get install -y openvpn
       - name: Check Telegram secrets
         run: python main.py telegram-check
       - name: Live smoke scrape
         env:
           HZZ_MAX_CATEGORIES: "1"
           HZZ_MAX_LISTINGS: "5"
-        run: python main.py smoke
+          PIA_OPENVPN_USERNAME: ${{ secrets.PIA_OPENVPN_USERNAME }}
+          PIA_OPENVPN_PASSWORD: ${{ secrets.PIA_OPENVPN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python vpn_probe.py connect
+          trap 'python vpn_probe.py disconnect' EXIT
+          python main.py smoke
 
   alert-smoke:
     name: Critical alert (smoke failed)
@@ -83,8 +91,17 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Install OpenVPN
+        run: sudo apt-get update && sudo apt-get install -y openvpn
       - name: Run daily pipeline
-        run: python main.py daily
+        env:
+          PIA_OPENVPN_USERNAME: ${{ secrets.PIA_OPENVPN_USERNAME }}
+          PIA_OPENVPN_PASSWORD: ${{ secrets.PIA_OPENVPN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python vpn_probe.py connect
+          trap 'python vpn_probe.py disconnect' EXIT
+          python main.py daily
       - name: Persist state DB and jobs board
         run: |
           bash .github/scripts/persist-state.sh "chore: update job state DB [skip ci]"
