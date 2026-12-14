@@ -1,0 +1,29 @@
+name: HZZ Croatia VPN probe
+
+# Manual only. One listing-page GET through a PIA Croatia OpenVPN tunnel.
+# Daily and full-scrape stay on the runner network until this prints REACHABLE.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe burzarada via PIA Croatia
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Install OpenVPN
+        run: sudo apt-get update && sudo apt-get install -y openvpn
+      - name: Fetch listing page through Croatia tunnel
+        env:
+          PIA_OPENVPN_USERNAME: ${{ secrets.PIA_OPENVPN_USERNAME }}
+          PIA_OPENVPN_PASSWORD: ${{ secrets.PIA_OPENVPN_PASSWORD }}
+        run: python vpn_probe.py

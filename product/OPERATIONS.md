@@ -13,8 +13,12 @@ HZZ ads are public. Telegram tokens stay in gitignored `.env` / Actions secrets.
 | `GOOGLE_CLIENT_ID` | repo **Actions variable** (not a secret) | Pages deploys write it to `docs/sync-config.js`; setup: [GOOGLE_SYNC_SETUP.md](GOOGLE_SYNC_SETUP.md) |
 | `PIA_SOCKS_USERNAME` | repo **Actions secret** | `proxy-probe.yml` only, until that probe prints `REACHABLE` |
 | `PIA_SOCKS_PASSWORD` | repo **Actions secret** | same |
+| `PIA_OPENVPN_USERNAME` | repo **Actions secret** | `vpn-probe.yml` only |
+| `PIA_OPENVPN_PASSWORD` | repo **Actions secret** | same |
 
 `PIA_SOCKS_*` is the SOCKS login from the PIA client control panel (Downloads → VPN Settings → SOCKS → Generate). It starts with `x` and is not the PIA account password. Put it only in Actions secrets. Do not commit it and do not paste it into chat.
+
+`PIA_OPENVPN_USERNAME` is the PIA username that starts with `p` (welcome email). `PIA_OPENVPN_PASSWORD` is the PIA account password from that same email. That pair is not the SOCKS login.
 
 The bot is **send-only**. Silence after Start in Telegram is expected.
 
@@ -43,7 +47,7 @@ Unattended collection is **GitHub Actions**, not a laptop cron. There is no `pyt
 
 ## GitHub Actions
 
-Six workflows. Scheduled jobs only run from `main`.
+Seven workflows. Scheduled jobs only run from `main`.
 
 | Workflow | When | Manual? |
 |----------|------|---------|
@@ -53,8 +57,9 @@ Six workflows. Scheduled jobs only run from `main`.
 | `pages.yml` | push to `main` that touches `docs/**`, and manual | yes |
 | `uv-list.yml` | Monday `08:00 UTC`, UV file push, manual | yes |
 | `proxy-probe.yml` | manual | yes |
+| `vpn-probe.yml` | manual | yes |
 
-`proxy-probe.yml` sends one listing-page GET through PIA's Netherlands SOCKS exit and prints `REACHABLE` or a redacted failure. It does not collect jobs. `daily.yml` and `full-scrape.yml` stay on the runner's own network until this probe prints `REACHABLE`.
+`proxy-probe.yml` sends one listing-page GET through PIA's Netherlands SOCKS exit. That exit answered `Host unreachable` for `burzarada.hzz.hr`. `vpn-probe.yml` retries the same GET through a PIA Croatia OpenVPN tunnel (UDP, then TCP if the tunnel does not come up). Neither probe collects jobs. `daily.yml` and `full-scrape.yml` stay on the runner's own network until a probe prints `REACHABLE`.
 
 **Shared**
 
