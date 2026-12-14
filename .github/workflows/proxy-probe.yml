@@ -1,0 +1,27 @@
+name: HZZ Netherlands proxy probe
+
+# Manual only. One listing-page GET through PIA's Netherlands SOCKS exit.
+# Daily and full-scrape stay on the runner network until this prints REACHABLE.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe burzarada via PIA Netherlands
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Fetch listing page through SOCKS
+        env:
+          PIA_SOCKS_USERNAME: ${{ secrets.PIA_SOCKS_USERNAME }}
+          PIA_SOCKS_PASSWORD: ${{ secrets.PIA_SOCKS_PASSWORD }}
+        run: python proxy_probe.py
