@@ -11,6 +11,8 @@ from scraper import (
     _next_page_target,
     _occupation_categories,
     fetch_list_page,
+    listed_count_from_label,
+    occupation_key,
     parse_hr_date,
 )
 from tests.fixtures import BROWSE_PAGE_HTML, LIST_PAGE_HTML
@@ -68,6 +70,12 @@ class BrowsePageTests(unittest.TestCase):
         self.assertTrue(any("Informatički" in label for label in labels))
         self.assertTrue(any("Zdravstvo" in label for label in labels))
         self.assertFalse(any("Ugostitelji" in label for label in labels))
+
+    def test_occupation_key_drops_the_trailing_count(self):
+        self.assertEqual(occupation_key("Informatički stručnjaci 15"), "informatički stručnjaci")
+        self.assertEqual(listed_count_from_label("Informatički stručnjaci 15"), 15)
+        self.assertEqual(listed_count_from_label("Zdravstvo 230"), 230)
+        self.assertEqual(listed_count_from_label("No count"), 1)
 
 
 class ScoringTests(unittest.TestCase):

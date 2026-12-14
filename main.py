@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import sys
+import zlib
 from datetime import date, datetime
 from pathlib import Path
 
@@ -33,7 +34,14 @@ import notify
 import scoring
 import shortage
 from http_client import build_session
-from scraper import JobListing, fetch_detail, iter_zagreb_candidates, parse_hr_date
+from scraper import (
+    JobListing,
+    fetch_detail,
+    iter_zagreb_candidates,
+    listed_count_from_label,
+    occupation_key,
+    parse_hr_date,
+)
 from storage import StateStore, telegram_settlement_allowed
 from web.export import write_jobs_json
 
@@ -118,6 +126,43 @@ def promote_shortage_from_inspected(store: StateStore) -> int:
     return added
 
 
+def category_recheck_due(key: str, today: date) -> bool:
+    """True on the one weekday when this occupation group is opened even if its count is flat."""
+    span = config.CATEGORY_RECHECK_DAYS
+    if span <= 1:
+        return True
+    bucket = zlib.crc32(key.encode("utf-8")) % span
+    return today.toordinal() % span == bucket
+
+
+def unchanged_category(store: StateStore, label: str, today: date | None = None) -> bool:
+    """True when daily should not open this occupation group.
+
+    A group opens when we have never stored its count, the browse-page count
+    changed, or today is that group's weekly recheck day. A group already
+    opened today stays closed if the count is still the same.
+    """
+    today = today or date.today()
+    key = occupation_key(label)
+    count = listed_count_from_label(label)
+    row = store.get_category_count(key)
+    if row is None or int(row["listed_count"]) != count:
+        return False
+    if row["walked_on"] == today.isoformat():
+        return True
+    return not category_recheck_due(key, today)
+
+
+def remember_category_count(store: StateStore, label: str, today: date | None = None) -> None:
+    today = today or date.today()
+    store.save_category_count(
+        occupation_key(label),
+        listed_count_from_label(label),
+        label,
+        today.isoformat(),
+    )
+
+
 def collect_and_score(session, store: StateStore, skip_seen: bool) -> list:
     """Shared scrape+score step for both bootstrap and daily runs."""
     if config.IS_SMOKE or config.MAX_CATEGORIES or config.MAX_LISTINGS:
@@ -128,9 +173,26 @@ def collect_and_score(session, store: StateStore, skip_seen: bool) -> list:
             config.MAX_LISTINGS or "all",
             config.DB_PATH,
         )
+
+    def skip_category(event_target: str, label: str) -> bool:
+        # Bootstrap and an empty DB still walk every group. Daily does not.
+        if not skip_seen:
+            return False
+        if unchanged_category(store, label):
+            log.info("Skipping unchanged occupation group %s", label)
+            return True
+        return False
+
+    def on_category_complete(event_target: str, label: str) -> None:
+        remember_category_count(store, label)
+
     results = []
     fetched = 0
-    for candidate in iter_zagreb_candidates(session):
+    for candidate in iter_zagreb_candidates(
+        session,
+        skip_category=skip_category,
+        on_category_complete=on_category_complete,
+    ):
         store.record_listing(candidate)
         if store.is_detail_fetched(candidate.web_sifra):
             continue
@@ -569,10 +631,14 @@ def run_full_scrape_list(reset_list: bool = False) -> None:
         recorded = 0
 
         def skip_category(event_target: str, label: str) -> bool:
-            return store.is_category_complete(run_id, event_target)
+            if store.is_category_complete(run_id, event_target):
+                log.info("Skipping completed category %s", label)
+                return True
+            return False
 
         def on_complete(event_target: str, label: str) -> None:
             store.mark_category_complete(run_id, event_target, label)
+            remember_category_count(store, label)
             log.info("Checkpoint: category complete: %s", label)
 
         for listing in iter_zagreb_candidates(

@@ -22,9 +22,12 @@ DETAIL_URL_TEMPLATE = f"{BASE_URL}/RadnoMjesto_Ispis.aspx?WebSifra={{web_sifra}}
 # ---------------------------------------------------------------------------
 # HTTP behaviour
 # ---------------------------------------------------------------------------
-USER_AGENT = "hzz-zagreb-job-digest/1.0 (personal job search tool; contact: you@example.com)"
+USER_AGENT = "hzz-zagreb-job-digest/1.0 (personal job search tool; contact: salmondan545@gmail.com)"
 REQUEST_TIMEOUT_SECONDS = 20
-REQUEST_DELAY_SECONDS = 1.0        # politeness delay between sequential requests
+REQUEST_DELAY_SECONDS = 3.0        # politeness delay between sequential requests
+# Daily reopens an unchanged occupation group on one weekday out of this many,
+# so a same-count job swap is not invisible forever.
+CATEGORY_RECHECK_DAYS = 7
 MAX_RETRIES = 3
 RETRY_BACKOFF_FACTOR = 1.5
 LIST_PAGE_SIZE = "75"              # site options: 10, 25, 50, 75
