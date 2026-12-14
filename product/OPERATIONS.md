@@ -11,6 +11,10 @@ HZZ ads are public. Telegram tokens stay in gitignored `.env` / Actions secrets.
 | `TELEGRAM_BOT_TOKEN` | `.env` locally; repo **Actions secret** | scrape/alert workflows, `telegram-check` |
 | `TELEGRAM_CHAT_ID` | same | same |
 | `GOOGLE_CLIENT_ID` | repo **Actions variable** (not a secret) | Pages deploys write it to `docs/sync-config.js`; setup: [GOOGLE_SYNC_SETUP.md](GOOGLE_SYNC_SETUP.md) |
+| `PIA_SOCKS_USERNAME` | repo **Actions secret** | `proxy-probe.yml` only, until that probe prints `REACHABLE` |
+| `PIA_SOCKS_PASSWORD` | repo **Actions secret** | same |
+
+`PIA_SOCKS_*` is the SOCKS login from the PIA client control panel (Downloads → VPN Settings → SOCKS → Generate). It starts with `x` and is not the PIA account password. Put it only in Actions secrets. Do not commit it and do not paste it into chat.
 
 The bot is **send-only**. Silence after Start in Telegram is expected.
 
@@ -39,7 +43,7 @@ Unattended collection is **GitHub Actions**, not a laptop cron. There is no `pyt
 
 ## GitHub Actions
 
-Five workflows. Scheduled jobs only run from `main`.
+Six workflows. Scheduled jobs only run from `main`.
 
 | Workflow | When | Manual? |
 |----------|------|---------|
@@ -48,6 +52,9 @@ Five workflows. Scheduled jobs only run from `main`.
 | `full-scrape.yml` | manual | yes |
 | `pages.yml` | push to `main` that touches `docs/**`, and manual | yes |
 | `uv-list.yml` | Monday `08:00 UTC`, UV file push, manual | yes |
+| `proxy-probe.yml` | manual | yes |
+
+`proxy-probe.yml` sends one listing-page GET through PIA's Netherlands SOCKS exit and prints `REACHABLE` or a redacted failure. It does not collect jobs. `daily.yml` and `full-scrape.yml` stay on the runner's own network until this probe prints `REACHABLE`.
 
 **Shared**
 
