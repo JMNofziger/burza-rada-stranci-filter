@@ -59,7 +59,9 @@ Seven workflows. Scheduled jobs only run from `main`.
 | `proxy-probe.yml` | manual | yes |
 | `vpn-probe.yml` | manual | yes |
 
-`proxy-probe.yml` sends one listing-page GET through PIA's Netherlands SOCKS exit. That exit answered `Host unreachable` for `burzarada.hzz.hr`. `vpn-probe.yml` retries the same GET through a PIA Croatia OpenVPN tunnel (UDP, then TCP if the tunnel does not come up). Neither probe collects jobs. `daily.yml` and `full-scrape.yml` stay on the runner's own network until a probe prints `REACHABLE`.
+`proxy-probe.yml` sends one listing-page GET through PIA's Netherlands SOCKS exit. That exit answered `Host unreachable` for `burzarada.hzz.hr`. `vpn-probe.yml` retries the same GET through a PIA Croatia OpenVPN tunnel (UDP, then TCP if the tunnel does not come up). On 14 Dec 2026 the Croatia probe printed `REACHABLE` over UDP.
+
+`daily.yml` and `full-scrape.yml` open that same tunnel only for the scrape steps. The route is limited to `burzarada.hzz.hr`. Git persist and the Telegram alert jobs stay on the runner's own network. The tunnel uses `PIA_OPENVPN_USERNAME` and `PIA_OPENVPN_PASSWORD`.
 
 **Shared**
 

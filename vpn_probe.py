@@ -31,6 +31,12 @@ PID_PATH = "/tmp/hzz-openvpn.pid"
 VPN_WAIT_SECONDS = 30
 
 
+class TunnelFailure(Exception):
+    def __init__(self, message: str, code: int = 1):
+        super().__init__(message)
+        self.code = code
+
+
 def prepare_config(text: str, auth_path: str) -> str:
     """Keep a /32 to HZZ on the tunnel and leave the runner's other routes alone."""
     lines: list[str] = []
@@ -51,6 +57,8 @@ def prepare_config(text: str, auth_path: str) -> str:
             "data-ciphers-fallback AES-128-CBC",
             "connect-timeout 20",
             "connect-retry-max 1",
+            "ping 30",
+            "ping-restart 120",
             "",
         ]
     )
@@ -235,34 +243,17 @@ def _emit(report: str) -> None:
             handle.write(report if report.endswith("\n") else report + "\n")
 
 
-def main() -> int:
-    _quiet_logs()
-    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), override=False)
-    username = os.environ.get("PIA_OPENVPN_USERNAME", "")
-    password = os.environ.get("PIA_OPENVPN_PASSWORD", "")
-    if not username.strip() or not password:
-        print(
-            "Croatia VPN probe: SKIPPED\n"
-            "missing: PIA_OPENVPN_USERNAME and PIA_OPENVPN_PASSWORD\n"
-            "Use the PIA OpenVPN username (starts with p) and the PIA account password.\n"
-            "That pair is not the SOCKS login. Add both as GitHub Actions secrets.\n"
-            "Do not paste them into chat.",
-            file=sys.stderr,
-        )
-        return 2
+def bring_up(username: str, password: str) -> str:
+    """Start the Croatia tunnel and return the profile name. Caller disconnects."""
     if not os.path.exists("/dev/net/tun"):
-        print(
+        raise TunnelFailure(
             "Croatia VPN probe: FAILED\n"
-            "This runner has no /dev/net/tun, so OpenVPN cannot start.",
-            file=sys.stderr,
+            "This runner has no /dev/net/tun, so OpenVPN cannot start."
         )
-        return 1
-
     try:
         route_ips = resolve_ipv4("burzarada.hzz.hr")
     except OSError as exc:
-        print(f"Croatia VPN probe: FAILED\nDNS: {exc}", file=sys.stderr)
-        return 1
+        raise TunnelFailure(f"Croatia VPN probe: FAILED\nDNS: {exc}") from exc
 
     failures: list[str] = []
     for name, url in PROFILES:
@@ -274,42 +265,97 @@ def main() -> int:
             start_openvpn(openvpn_command(CONFIG_PATH, route_ips, LOG_PATH, PID_PATH))
             status = wait_for_openvpn(LOG_PATH)
             if status == "auth":
-                print(
+                stop_openvpn(PID_PATH)
+                _cleanup_secrets()
+                raise TunnelFailure(
                     "Croatia VPN probe: FAILED\n"
                     "OpenVPN rejected the login (AUTH_FAILED).\n"
                     "Use the PIA username that starts with p and the PIA account password.\n"
-                    "The SOCKS username that starts with x will not work here.",
-                    file=sys.stderr,
+                    "The SOCKS username that starts with x will not work here."
                 )
-                return 1
             if status != "up" or not routes_via_tun(route_ips):
                 failures.append(f"{name}: tunnel not up\n{_log_excerpt(username, password)}")
+                stop_openvpn(PID_PATH)
                 continue
-            try:
-                result = fetch_listing()
-            except Exception as exc:
-                message = proxy_probe.redact(f"{type(exc).__name__}: {exc}", username, password)
-                print(
-                    "Croatia VPN probe: FAILED\n"
-                    f"profile: {name}\n"
-                    "The Croatia tunnel came up. The listing request still failed.\n"
-                    f"{message}",
-                    file=sys.stderr,
-                )
-                return 1
-            report = proxy_probe.redact(format_report(result, name), username, password)
-            _emit(report)
-            return 0 if result["verdict"] == "REACHABLE" else 1
+            return name
+        except TunnelFailure:
+            raise
         except Exception as exc:
-            message = proxy_probe.redact(f"{name}: {type(exc).__name__}: {exc}", username, password)
-            failures.append(message)
-        finally:
+            failures.append(
+                proxy_probe.redact(
+                    f"{name}: {type(exc).__name__}: {exc}",
+                    username,
+                    password,
+                )
+            )
             stop_openvpn(PID_PATH)
-            _cleanup_secrets()
+    _cleanup_secrets()
+    raise TunnelFailure("Croatia VPN probe: FAILED\n" + "\n".join(failures))
 
-    print("Croatia VPN probe: FAILED\n" + "\n".join(failures), file=sys.stderr)
-    return 1
+
+def disconnect() -> None:
+    stop_openvpn(PID_PATH)
+    _cleanup_secrets()
+
+
+def _load_credentials() -> tuple[str, str] | None:
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), override=False)
+    username = os.environ.get("PIA_OPENVPN_USERNAME", "")
+    password = os.environ.get("PIA_OPENVPN_PASSWORD", "")
+    if username.strip() and password:
+        return username, password
+    print(
+        "Croatia VPN probe: SKIPPED\n"
+        "missing: PIA_OPENVPN_USERNAME and PIA_OPENVPN_PASSWORD\n"
+        "Use the PIA OpenVPN username (starts with p) and the PIA account password.\n"
+        "That pair is not the SOCKS login. Add both as GitHub Actions secrets.\n"
+        "Do not paste them into chat.",
+        file=sys.stderr,
+    )
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    _quiet_logs()
+    args = list(sys.argv[1:] if argv is None else argv)
+    command = args[0] if args else "probe"
+    if command == "disconnect":
+        disconnect()
+        return 0
+    if command not in {"probe", "connect"}:
+        print(f"Unknown command: {command}", file=sys.stderr)
+        return 2
+    creds = _load_credentials()
+    if creds is None:
+        return 2
+    username, password = creds
+    try:
+        profile = bring_up(username, password)
+    except TunnelFailure as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.code
+    if command == "connect":
+        print(f"Croatia VPN up: {profile}")
+        return 0
+    try:
+        try:
+            result = fetch_listing()
+        except Exception as exc:
+            message = proxy_probe.redact(f"{type(exc).__name__}: {exc}", username, password)
+            print(
+                "Croatia VPN probe: FAILED\n"
+                f"profile: {profile}\n"
+                "The Croatia tunnel came up. The listing request still failed.\n"
+                f"{message}",
+                file=sys.stderr,
+            )
+            return 1
+        report = proxy_probe.redact(format_report(result, profile), username, password)
+        _emit(report)
+        return 0 if result["verdict"] == "REACHABLE" else 1
+    finally:
+        disconnect()
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -30,6 +31,7 @@ class PrepareConfigTests(unittest.TestCase):
         self.assertIn("auth-user-pass /tmp/hzz-pia.auth", text)
         self.assertIn("resolv-retry 2", text)
         self.assertIn("data-ciphers AES-128-CBC", text)
+        self.assertIn("ping-restart 120", text)
         self.assertNotIn("account-password", text)
 
 
@@ -60,7 +62,7 @@ class MainTests(unittest.TestCase):
     def test_missing_secrets_exits_2(self):
         err = io.StringIO()
         with patch("vpn_probe.load_dotenv"), patch.dict(os.environ, {}, clear=True), redirect_stderr(err):
-            code = vpn_probe.main()
+            code = vpn_probe.main([])
         self.assertEqual(code, 2)
         self.assertIn("PIA_OPENVPN_USERNAME", err.getvalue())
         self.assertIn("starts with p", err.getvalue())
@@ -75,7 +77,7 @@ class MainTests(unittest.TestCase):
         ), patch("vpn_probe.wait_for_openvpn", return_value="auth"), patch(
             "vpn_probe.stop_openvpn"
         ), patch("vpn_probe.fetch_listing") as fetch, redirect_stderr(err):
-            code = vpn_probe.main()
+            code = vpn_probe.main([])
         text = err.getvalue()
         self.assertEqual(code, 1)
         self.assertIn("AUTH_FAILED", text)
@@ -101,12 +103,29 @@ class MainTests(unittest.TestCase):
         ), patch("vpn_probe.fetch_listing", return_value=result), patch(
             "vpn_probe.stop_openvpn"
         ), redirect_stdout(out):
-            code = vpn_probe.main()
+            code = vpn_probe.main([])
         text = out.getvalue()
         self.assertEqual(code, 0)
         self.assertIn("Croatia VPN probe: REACHABLE", text)
         self.assertIn("profile: udp", text)
         self.assertNotIn("s3cret-value", text)
+
+
+class ConnectTests(unittest.TestCase):
+    def test_connect_leaves_the_tunnel_up_and_does_not_fetch(self):
+        out = io.StringIO()
+        with _env(), patch("vpn_probe.load_dotenv"), patch(
+            "vpn_probe.bring_up", return_value="udp"
+        ) as bring_up, patch("vpn_probe.fetch_listing") as fetch, patch(
+            "vpn_probe.disconnect"
+        ) as disconnect, redirect_stdout(out):
+            code = vpn_probe.main(["connect"])
+        self.assertEqual(code, 0)
+        self.assertIn("Croatia VPN up: udp", out.getvalue())
+        self.assertNotIn("s3cret-value", out.getvalue())
+        bring_up.assert_called_once()
+        fetch.assert_not_called()
+        disconnect.assert_not_called()
 
 
 class WorkflowTests(unittest.TestCase):
@@ -120,6 +139,27 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("secrets.PIA_OPENVPN_USERNAME", text)
         self.assertIn("secrets.PIA_OPENVPN_PASSWORD", text)
         self.assertNotIn("daily.yml", text)
+
+    def test_scrape_jobs_use_the_tunnel_and_alerts_do_not(self):
+        root = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        for name in ("daily.yml", "full-scrape.yml"):
+            text = (root / name).read_text()
+            self.assertLess(
+                text.find("python vpn_probe.py connect"),
+                text.find("python main.py smoke"),
+                name,
+            )
+            self.assertIn("python vpn_probe.py disconnect", text, name)
+            for header in re.findall(r"^  alert-[a-z]+:\n", text, re.M):
+                body = _job_body(text, header)
+                self.assertNotIn("vpn_probe", body, f"{name} {header}")
+                self.assertNotIn("PIA_OPENVPN", body, f"{name} {header}")
+
+
+def _job_body(text: str, header: str) -> str:
+    rest = text.split(header, 1)[1]
+    match = re.search(r"\n  [A-Za-z0-9-]+:\n", rest)
+    return rest[: match.start()] if match else rest
 
 
 def _env():
