@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS translations (
     updated_at  TEXT NOT NULL,
     PRIMARY KEY (source_text, langpair)
 );
+CREATE TABLE IF NOT EXISTS category_counts (
+    occupation_key TEXT PRIMARY KEY,
+    listed_count   INTEGER NOT NULL,
+    label          TEXT,
+    walked_on      TEXT NOT NULL
+);
 """
 
 
@@ -707,6 +713,37 @@ class StateStore:
                     label,
                     datetime.utcnow().isoformat(timespec="seconds"),
                 ),
+            )
+
+    def get_category_count(self, occupation_key: str) -> sqlite3.Row | None:
+        cur = self._conn.execute(
+            """
+            SELECT occupation_key, listed_count, label, walked_on
+            FROM category_counts
+            WHERE occupation_key = ?
+            """,
+            (occupation_key,),
+        )
+        return cur.fetchone()
+
+    def save_category_count(
+        self,
+        occupation_key: str,
+        listed_count: int,
+        label: str,
+        walked_on: str,
+    ) -> None:
+        with self.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO category_counts (occupation_key, listed_count, label, walked_on)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(occupation_key) DO UPDATE SET
+                    listed_count=excluded.listed_count,
+                    label=excluded.label,
+                    walked_on=excluded.walked_on
+                """,
+                (occupation_key, int(listed_count), label, walked_on),
             )
 
     def count_completed_categories(self, run_id: int) -> int:

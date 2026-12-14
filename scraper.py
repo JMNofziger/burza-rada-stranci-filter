@@ -19,7 +19,7 @@ Live site notes (confirmed 2026-08-21)
 - Result grid: `#ctl00_MainContent_gwSearch`, rows contain `a.TitleLink`.
 - Pager: `ul.pagination` with `__doPostBack('ctl00$MainContent$gwSearch$ctlNN$ctlMM')`.
 - Never include the "Povratak na tražilicu" submit button in postback payloads.
-- Politeness delay: 1 s between sequential requests (`REQUEST_DELAY_SECONDS`).
+- Politeness delay: 3 s between sequential requests (`REQUEST_DELAY_SECONDS`).
 - Detail body: `#ctl00_MainContent_pnlAjaxBlock`.
 """
 
@@ -213,6 +213,18 @@ def _grad_zagreb_postback(soup: BeautifulSoup) -> tuple[str, str]:
     )
 
 
+def listed_count_from_label(label: str) -> int:
+    """Trailing job count on an occupation link, or 1 when the label has none."""
+    count_match = re.search(r"(\d+)\s*$", label or "")
+    return int(count_match.group(1)) if count_match else 1
+
+
+def occupation_key(label: str) -> str:
+    """Stable occupation name. The browse link's trailing count is not part of it."""
+    stripped = re.sub(r"\s+\d+\s*$", "", label or "").strip()
+    return (stripped or label or "").casefold()
+
+
 def _occupation_categories(soup: BeautifulSoup) -> list[tuple[str, int, str]]:
     """(event_target, listed_count, label) for each occupation category with jobs."""
     found: list[tuple[str, int, str]] = []
@@ -221,8 +233,7 @@ def _occupation_categories(soup: BeautifulSoup) -> list[tuple[str, int, str]]:
         if not parsed or CATEGORY_EVENT_NEEDLE not in parsed[0]:
             continue
         label = _clean(a.get_text())
-        count_match = re.search(r"(\d+)\s*$", label)
-        count = int(count_match.group(1)) if count_match else 1
+        count = listed_count_from_label(label)
         if count <= 0:
             continue
         found.append((parsed[0], count, label))
@@ -303,7 +314,6 @@ def iter_zagreb_candidates(
     for event_target, listed_count, label in categories:
         if skip_category and skip_category(event_target, label):
             skipped += 1
-            log.info("Skipping completed category %s", label)
             continue
         log.info("Category %s (listed %d)", label, listed_count)
         # Always post back from the county-filtered browse snapshot so category

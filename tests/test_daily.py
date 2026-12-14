@@ -48,6 +48,86 @@ class PublishCadenceTests(unittest.TestCase):
                 self.assertFalse(should_publish_new_matches(friday))
 
 
+class UnchangedCategoryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = StateStore(Path(self.tmp.name) / "cats.sqlite3")
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_flat_count_skips_until_the_weekly_recheck(self):
+        from main import category_recheck_due, remember_category_count, unchanged_category
+
+        label = "Informatički stručnjaci 15"
+        key = "informatički stručnjaci"
+        walked = date(2026, 12, 1)
+        remember_category_count(self.store, label, today=walked)
+        later = next(
+            day
+            for offset in range(1, 14)
+            if not category_recheck_due(key, (day := walked + timedelta(days=offset)))
+        )
+        due = next(
+            day
+            for offset in range(1, 14)
+            if category_recheck_due(key, (day := walked + timedelta(days=offset)))
+        )
+        self.assertTrue(unchanged_category(self.store, label, today=later))
+        self.assertFalse(unchanged_category(self.store, "Informatički stručnjaci 16", today=later))
+        self.assertFalse(unchanged_category(self.store, label, today=due))
+        self.assertTrue(unchanged_category(self.store, label, today=walked))
+
+    def test_daily_collect_skips_a_flat_group_and_remembers_an_opened_one(self):
+        from main import category_recheck_due, collect_and_score, unchanged_category
+
+        flat = "Zdravstvo 10"
+        opened = "Informatički stručnjaci 4"
+        anchor = date(2026, 6, 1)
+        today = next(
+            day
+            for offset in range(1, 10)
+            if not category_recheck_due("zdravstvo", (day := anchor + timedelta(days=offset)))
+        )
+        self.store.save_category_count("zdravstvo", 10, flat, anchor.isoformat())
+
+        decisions = []
+
+        def fake_iter(session, skip_category=None, on_category_complete=None):
+            decisions.append(skip_category("ctl00$flat", flat))
+            opened_skipped = skip_category("ctl00$open", opened)
+            decisions.append(opened_skipped)
+            if opened_skipped:
+                return
+            listing = JobListing(
+                web_sifra="99",
+                title="Developer",
+                employer="Acme",
+                location_raw="ZAGREB",
+                deadline_raw="",
+                detail_url="https://example.test/99",
+                category_label=opened,
+            )
+            yield listing
+            on_category_complete("ctl00$open", opened)
+
+        with patch("main.iter_zagreb_candidates", side_effect=fake_iter):
+            with patch("main.fetch_detail", return_value=None) as fetch:
+                with patch("main.date") as frozen:
+                    frozen.today.return_value = today
+                    frozen.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
+                    results = collect_and_score(None, self.store, skip_seen=True)
+
+        self.assertEqual(decisions, [True, False])
+        self.assertEqual(results, [])
+        fetch.assert_called_once()
+        self.assertTrue(unchanged_category(self.store, opened, today=today))
+        saved = self.store.get_category_count("informatički stručnjaci")
+        self.assertEqual(saved["listed_count"], 4)
+        self.assertEqual(saved["walked_on"], today.isoformat())
+
+
 class NotifyTests(unittest.TestCase):
     def test_zero_notice_is_non_empty_markdown(self):
         text = notify.build_zero_new_matches_message()

@@ -150,6 +150,7 @@ Retention (`config.py`): dated ads gone **3 days** after deadline; open-ended go
 | `translations` | Cached HR→EN for Telegram |
 | `inspected` | Every listed `WebSifra` |
 | `scrape_runs` / `scrape_categories` | Full-scrape checkpoints |
+| `category_counts` | Last browse-page count per occupation group. Daily opens a group when this count changes, and once a week when it does not |
 | `meta` | e.g. `last_successful_collect_on` |
 | `data/uv-occupations.json` | Official UV occupation list |
 | `docs/jobs.json` | Public board payload |
@@ -162,7 +163,8 @@ SQLite and `docs/jobs.json` are committed after each successful collect. Stay on
 - Session warm-up + cookies. Bare `requests.get()` hits a redirect loop.
 - County radio `rblZupanija` value **`4` = GRAD ZAGREB** (not ZAGREBAČKA `21`).
 - Walk `lnkKategorija`. “Svi poslovi” is capped at 300 rows.
-- Never POST `btnTrazilica`. Delay `REQUEST_DELAY_SECONDS = 1`.
+- Never POST `btnTrazilica`. Delay `REQUEST_DELAY_SECONDS = 3`.
+- Daily opens an occupation group when its browse-page count changed, plus one weekday a week when the count is flat. A same-count swap can wait until that weekday. The manual full scrape still walks every group.
 - Dedup: `WebSifra`. Telegram: MyMemory HR→EN, cache in `translations`, fail open.
 
 Expiry-soon Telegram and weekly publish cadence are reserved; collection stays daily.

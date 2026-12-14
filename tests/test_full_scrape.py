@@ -343,6 +343,9 @@ class ListResumeTests(unittest.TestCase):
             self.assertTrue(store.is_category_complete(run_id, "ctl00$todo"))
             self.assertEqual(store.count_inspected(), 1)
             self.assertTrue(store.get_scrape_run(run_id)["list_completed_at"])
+            saved = store.get_category_count("todo")
+            self.assertEqual(saved["listed_count"], 2)
+            self.assertEqual(saved["walked_on"], date.today().isoformat())
         finally:
             store.close()
 
