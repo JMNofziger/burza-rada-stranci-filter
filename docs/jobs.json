@@ -484,29 +484,6 @@
       "notified": true
     },
     {
-      "web_sifra": "167143020",
-      "title": "VOZAČ / ICA TERETNOG VOZILA",
-      "employer": "Alen corn transporti d.o.o. za prijevoz i usluge",
-      "location_raw": "ZAGREB",
-      "location_score": 1,
-      "location_label": "Zagreb",
-      "deadline_date": "2026-12-16",
-      "days_until_deadline": 0,
-      "urgency": "48h",
-      "foreign_score": 1,
-      "matched_keywords": "terenski rad",
-      "shortage_match": true,
-      "shortage_occupations": "vozac-vozacica-teretnog-vozila",
-      "tracks": [
-        "shortage_occupation"
-      ],
-      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=167143020&AspxAutoDetectCookieSupport=1",
-      "first_seen_at": "2026-11-16T14:19:37",
-      "digest_day": null,
-      "notified_at": "2026-11-17T15:11:50",
-      "notified": true
-    },
-    {
       "web_sifra": "168233529",
       "title": "VODOINSTALATER / KA",
       "employer": "PETROVOD PROJEKT d.o.o. za gradnju i usluge",
@@ -2439,6 +2416,52 @@
       "notified": false
     },
     {
+      "web_sifra": "168857365",
+      "title": "KUHAR / ICA - KUHAR / ICA - SLASTIČAR / KA 1",
+      "employer": "Klinika za psihijatriju Sveti Ivan",
+      "location_raw": "ZAGREB-SUSEDGRAD",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2026-12-24",
+      "days_until_deadline": 8,
+      "urgency": "later",
+      "foreign_score": 0,
+      "matched_keywords": "",
+      "shortage_match": true,
+      "shortage_occupations": "slasticar-slasticarka,kuhar-kuharica",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=168857365&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-12-16T16:35:33",
+      "digest_day": null,
+      "notified_at": null,
+      "notified": false
+    },
+    {
+      "web_sifra": "168858339",
+      "title": "ČISTAČ / ICA KRUGA KLINIKE - ČISTAČ / ICA SPREMAČ / ICA U SUSTAVU S POSEBNIM UVJETIMA RADA",
+      "employer": "Klinika za psihijatriju Sveti Ivan",
+      "location_raw": "ZAGREB-SUSEDGRAD",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2026-12-24",
+      "days_until_deadline": 8,
+      "urgency": "later",
+      "foreign_score": 0,
+      "matched_keywords": "",
+      "shortage_match": true,
+      "shortage_occupations": "cistac-cistacica",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=168858339&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-12-16T16:35:33",
+      "digest_day": null,
+      "notified_at": null,
+      "notified": false
+    },
+    {
       "web_sifra": "168426616",
       "title": "POMOĆNI / A RADNIK / CA - ZIDAR / ICA",
       "employer": "GOŠA. USLUGE j.d.o.o. za trgovinu i usluge",
@@ -3014,6 +3037,29 @@
       "notified": true
     },
     {
+      "web_sifra": "168865616",
+      "title": "ČISTAČ / ČISTAČICA",
+      "employer": "Poliklinika Šlaj-Anić za ortodonciju, dentalnu patologiju, endodonciju, parodontologiju, oralnu kirurgiju, dentalnu protetiku s dentalnim laboratorije",
+      "location_raw": "ZAGREB",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2026-12-31",
+      "days_until_deadline": 15,
+      "urgency": "later",
+      "foreign_score": 0,
+      "matched_keywords": "",
+      "shortage_match": true,
+      "shortage_occupations": "cistac-cistacica",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=168865616&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-12-16T16:35:33",
+      "digest_day": null,
+      "notified_at": "2026-12-16T16:35:35",
+      "notified": true
+    },
+    {
       "web_sifra": "168523388",
       "title": "AUTOMEHANIČAR / KA",
       "employer": "MIGRAL društvo s ograničenom odgovornošću za proizvodnju i trgovinu",
@@ -3172,6 +3218,29 @@
       "first_seen_at": "2026-12-07T17:54:06",
       "digest_day": null,
       "notified_at": "2026-12-07T17:54:16",
+      "notified": true
+    },
+    {
+      "web_sifra": "167143020",
+      "title": "VOZAČ / ICA TERETNOG VOZILA",
+      "employer": "Alen corn transporti d.o.o. za prijevoz i usluge",
+      "location_raw": "ZAGREB",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2027-01-04",
+      "days_until_deadline": 19,
+      "urgency": "later",
+      "foreign_score": 1,
+      "matched_keywords": "terenski rad",
+      "shortage_match": true,
+      "shortage_occupations": "vozac-vozacica-teretnog-vozila",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=167143020&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-11-16T14:19:37",
+      "digest_day": null,
+      "notified_at": "2026-11-17T15:11:50",
       "notified": true
     },
     {
@@ -3796,6 +3865,75 @@
       "notified": true
     },
     {
+      "web_sifra": "168835192",
+      "title": "ELEKTRIČAR / ELEKTRIČARKA",
+      "employer": "KREŠO SERVIS, OBRT ZA KLIMA, RASHLADNE I PLINSKE UREĐAJE, VL. KREŠO PAVKOVIĆ, ZAGREB, GORENCI 26",
+      "location_raw": "ZAGREB",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2027-01-15",
+      "days_until_deadline": 30,
+      "urgency": "later",
+      "foreign_score": 1,
+      "matched_keywords": "terenski rad",
+      "shortage_match": true,
+      "shortage_occupations": "elektricar-elektricarka",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=168835192&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-12-16T16:35:33",
+      "digest_day": null,
+      "notified_at": "2026-12-16T16:35:35",
+      "notified": true
+    },
+    {
+      "web_sifra": "168854730",
+      "title": "ČISTAČ / ICA",
+      "employer": "S.P.E.C. usluge društvo s ograničenom odgovornošću za čišćenje svih vrsta objekata",
+      "location_raw": "ZAGREB",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2027-01-15",
+      "days_until_deadline": 30,
+      "urgency": "later",
+      "foreign_score": 0,
+      "matched_keywords": "",
+      "shortage_match": true,
+      "shortage_occupations": "cistac-cistacica",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=168854730&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-12-16T16:35:33",
+      "digest_day": null,
+      "notified_at": "2026-12-16T16:35:35",
+      "notified": true
+    },
+    {
+      "web_sifra": "168854787",
+      "title": "ČISTAČ / ICA",
+      "employer": "S.P.E.C. usluge društvo s ograničenom odgovornošću za čišćenje svih vrsta objekata",
+      "location_raw": "ZAGREB",
+      "location_score": 1,
+      "location_label": "Zagreb",
+      "deadline_date": "2027-01-15",
+      "days_until_deadline": 30,
+      "urgency": "later",
+      "foreign_score": 0,
+      "matched_keywords": "",
+      "shortage_match": true,
+      "shortage_occupations": "cistac-cistacica",
+      "tracks": [
+        "shortage_occupation"
+      ],
+      "detail_url": "https://burzarada.hzz.hr/RadnoMjesto_Ispis.aspx?WebSifra=168854787&AspxAutoDetectCookieSupport=1",
+      "first_seen_at": "2026-12-16T16:35:33",
+      "digest_day": null,
+      "notified_at": "2026-12-16T16:35:35",
+      "notified": true
+    },
+    {
       "web_sifra": "168557880",
       "title": "STOLAR / KA",
       "employer": "STOLARIJA MRVČIĆ, OBRT ZA USLUGE, VL. NENAD MRVČIĆ, ZAGREB, POLJANE 9/1",
@@ -3842,7 +3980,7 @@
       "notified": true
     }
   ],
-  "generated_at": "2026-12-16T01:50:13Z",
+  "generated_at": "2026-12-16T16:35:36Z",
   "uv_list": {
     "edition": "2023-03",
     "verifiedDate": "2026-11-20",
